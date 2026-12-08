@@ -19,6 +19,34 @@
     </header>
 
     <main class="container" id="app-main">
+            <section class="card summary-panel" id="summary-panel">
+                <div class="summary-header">
+                    <h2>Resumen de Progreso</h2>
+                    <span id="metric-progress" class="summary-progress-value">0%</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="metric-progress-bar" class="progress-bar" style="width: 0%"></div>
+                </div>
+                <div class="summary-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Total</span>
+                        <strong id="metric-total" class="metric-value">0</strong>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Pendientes</span>
+                        <strong id="metric-pending" class="metric-value">0</strong>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Completadas</span>
+                        <strong id="metric-completed" class="metric-value">0</strong>
+                    </div>
+                    <div class="metric-card metric-card-overdue">
+                        <span class="metric-label">Vencidas</span>
+                        <strong id="metric-overdue" class="metric-value">0</strong>
+                    </div>
+                </div>
+            </section>
+
             <section class="card" id="categories-section">
                 <h2>Categorías</h2>
                 <div id="category-feedback" class="feedback hidden"></div>
