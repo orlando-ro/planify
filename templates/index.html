@@ -77,6 +77,8 @@
                         <div class="list-header">
                             <h2>Mis Tareas <span id="task-count" class="task-count">(0)</span></h2>
                             <div class="list-controls">
+                                <label for="search-tasks" class="sr-only">Buscar tareas</label>
+                                <input type="search" id="search-tasks" placeholder="Buscar tareas..." autocomplete="off">
                                 <label for="filter-status" class="sr-only">Filtrar por estado</label>
                                 <select id="filter-status">
                                     <option value="">Todos los estados</option>
@@ -93,6 +95,12 @@
                                 <label for="filter-category" class="sr-only">Filtrar por categoría</label>
                                 <select id="filter-category">
                                     <option value="">Todas las categorías</option>
+                                </select>
+                                <label for="sort-tasks" class="sr-only">Ordenar tareas</label>
+                                <select id="sort-tasks">
+                                    <option value="recent">Más recientes</option>
+                                    <option value="due_date_asc">Fecha límite próxima</option>
+                                    <option value="priority_desc">Mayor prioridad</option>
                                 </select>
                             </div>
                         </div>
