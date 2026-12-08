@@ -7,11 +7,13 @@ export function initCreateTask() {
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
+        const rawCategoryId = form.category_id ? form.category_id.value : "";
         const payload = {
             title: form.title.value.trim(),
             description: form.description.value.trim(),
             priority: form.priority.value,
             due_date: form.due_date.value,
+            category_id: rawCategoryId ? Number(rawCategoryId) : null,
         };
 
         try {

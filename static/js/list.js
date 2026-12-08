@@ -1,11 +1,13 @@
 export function initListTasks() {
     const statusSelect = document.getElementById("filter-status");
     const prioritySelect = document.getElementById("filter-priority");
+    const categorySelect = document.getElementById("filter-category");
 
     const reload = () =>
         loadTasks({
             status: statusSelect ? statusSelect.value : "",
             priority: prioritySelect ? prioritySelect.value : "",
+            category_id: categorySelect ? categorySelect.value : "",
         });
 
     if (statusSelect) {
@@ -16,13 +18,17 @@ export function initListTasks() {
         prioritySelect.addEventListener("change", reload);
     }
 
+    if (categorySelect) {
+        categorySelect.addEventListener("change", reload);
+    }
+
     document.addEventListener("taskCreated", reload);
     document.addEventListener("tasksUpdated", reload);
 
     reload();
 }
 
-export async function loadTasks({ status = "", priority = "" } = {}) {
+export async function loadTasks({ status = "", priority = "", category_id = "" } = {}) {
     const container = document.getElementById("task-list");
     const countElement = document.getElementById("task-count");
 
@@ -31,6 +37,7 @@ export async function loadTasks({ status = "", priority = "" } = {}) {
     const params = new URLSearchParams();
     if (status) params.append("status", status);
     if (priority) params.append("priority", priority);
+    if (category_id) params.append("category_id", category_id);
 
     const queryString = params.toString();
     const url = queryString ? `/api/tasks?${queryString}` : "/api/tasks";
@@ -69,6 +76,9 @@ function renderTaskCard(task) {
     const descriptionHtml = task.description
         ? `<p class="task-desc">${escapeHtml(task.description)}</p>`
         : "";
+    const categoryBadgeHtml = task.category_name
+        ? `<span class="badge badge-category">${escapeHtml(task.category_name)}</span>`
+        : "";
 
     return `
         <article class="task-item ${completedClass}" data-task-id="${task.id}">
@@ -77,6 +87,7 @@ function renderTaskCard(task) {
                     <h3>${escapeHtml(task.title)}</h3>
                     <span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span>
                     <span class="badge badge-status">${escapeHtml(task.status)}</span>
+                    ${categoryBadgeHtml}
                 </div>
                 ${descriptionHtml}
                 <div class="task-meta">

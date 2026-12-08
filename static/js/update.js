@@ -21,6 +21,9 @@ export function initUpdateTask() {
         form.priority.value = task.priority;
         form.status.value = task.status;
         form.due_date.value = task.due_date || "";
+        if (form.category_id) {
+            form.category_id.value = task.category_id ? String(task.category_id) : "";
+        }
         modal.classList.remove("hidden");
     };
 
@@ -53,12 +56,14 @@ export function initUpdateTask() {
         event.preventDefault();
 
         const taskId = form.id.value;
+        const rawCategoryId = form.category_id ? form.category_id.value : "";
         const payload = {
             title: form.title.value.trim(),
             description: form.description.value.trim(),
             priority: form.priority.value,
             status: form.status.value,
             due_date: form.due_date.value,
+            category_id: rawCategoryId ? Number(rawCategoryId) : null,
         };
 
         try {
