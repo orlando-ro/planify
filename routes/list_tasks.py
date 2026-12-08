@@ -5,6 +5,19 @@ from database import get_db_connection
 list_tasks_bp = Blueprint("list_tasks", __name__)
 
 
+SORT_CLAUSES = {
+    "recent": "ORDER BY t.id DESC",
+    "due_date_asc": (
+        "ORDER BY CASE WHEN t.due_date = '' OR t.due_date IS NULL THEN 1 ELSE 0 END ASC, "
+        "t.due_date ASC, t.id DESC"
+    ),
+    "priority_desc": (
+        "ORDER BY CASE t.priority WHEN 'Alta' THEN 1 WHEN 'Media' THEN 2 ELSE 3 END ASC, "
+        "t.id DESC"
+    ),
+}
+
+
 @list_tasks_bp.route("/api/tasks", methods=["GET"])
 def list_tasks():
     if "user_id" not in session:
@@ -13,6 +26,8 @@ def list_tasks():
     status_filter = request.args.get("status", "").strip()
     priority_filter = request.args.get("priority", "").strip()
     category_filter = request.args.get("category_id", "").strip()
+    search_query = request.args.get("q", "").strip()
+    sort_option = request.args.get("sort", "recent").strip()
 
     query = """
         SELECT
@@ -45,7 +60,13 @@ def list_tasks():
         else:
             query += " AND 1 = 0"
 
-    query += " ORDER BY t.id DESC"
+    if search_query:
+        pattern = f"%{search_query.lower()}%"
+        query += " AND (LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ?)"
+        params.extend([pattern, pattern])
+
+    order_clause = SORT_CLAUSES.get(sort_option, SORT_CLAUSES["recent"])
+    query += f" {order_clause}"
 
     conn = get_db_connection()
     try:
