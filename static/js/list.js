@@ -91,6 +91,7 @@ export async function loadTasks({ status = "", priority = "", category_id = "", 
 function renderTaskCard(task) {
     const priorityClass = `badge-${task.priority.toLowerCase()}`;
     const completedClass = task.status === "Completada" ? "task-completed" : "";
+    const overdueClass = task.is_overdue === true ? "task-overdue" : "";
     const dueDateHtml = task.due_date
         ? `<span class="task-date">Vence: ${escapeHtml(task.due_date)}</span>`
         : "";
@@ -100,15 +101,19 @@ function renderTaskCard(task) {
     const categoryBadgeHtml = task.category_name
         ? `<span class="badge badge-category">${escapeHtml(task.category_name)}</span>`
         : "";
+    const overdueBadgeHtml = task.is_overdue === true
+        ? `<span class="badge badge-overdue">Vencida</span>`
+        : "";
 
     return `
-        <article class="task-item ${completedClass}" data-task-id="${task.id}">
+        <article class="task-item ${completedClass} ${overdueClass}" data-task-id="${task.id}">
             <div class="task-body">
                 <div class="task-title-row">
                     <h3>${escapeHtml(task.title)}</h3>
                     <span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span>
                     <span class="badge badge-status">${escapeHtml(task.status)}</span>
                     ${categoryBadgeHtml}
+                    ${overdueBadgeHtml}
                 </div>
                 ${descriptionHtml}
                 <div class="task-meta">

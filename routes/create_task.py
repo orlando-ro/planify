@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request, session
 
 from database import get_db_connection
+from routes.summary import is_task_overdue
 
 create_task_bp = Blueprint("create_task", __name__)
 
@@ -93,4 +94,6 @@ def create_task():
     finally:
         conn.close()
 
-    return jsonify(dict(row)), 201
+    task = dict(row)
+    task["is_overdue"] = is_task_overdue(task["status"], task["due_date"])
+    return jsonify(task), 201

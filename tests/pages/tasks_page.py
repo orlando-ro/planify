@@ -9,6 +9,15 @@ class TasksPage(BasePage):
     USER_BADGE = (By.CSS_SELECTOR, ".user-badge")
     LOGOUT_LINK = (By.CSS_SELECTOR, "a[href='/logout']")
 
+    # Panel de metricas (HU-10)
+    SUMMARY_PANEL = (By.ID, "summary-panel")
+    METRIC_TOTAL = (By.ID, "metric-total")
+    METRIC_PENDING = (By.ID, "metric-pending")
+    METRIC_COMPLETED = (By.ID, "metric-completed")
+    METRIC_OVERDUE = (By.ID, "metric-overdue")
+    METRIC_PROGRESS = (By.ID, "metric-progress")
+    METRIC_PROGRESS_BAR = (By.ID, "metric-progress-bar")
+
     # Formulario de creacion
     CREATE_TITLE = (By.ID, "task-title")
     CREATE_DESCRIPTION = (By.ID, "task-description")
@@ -235,10 +244,28 @@ class TasksPage(BasePage):
                 return item
         raise AssertionError(f"No se encontro la tarea con titulo: {title!r}")
 
+    def get_summary_metrics(self) -> dict:
+        return {
+            "total": int(self.find_visible(self.METRIC_TOTAL).text.strip()),
+            "pending": int(self.find_visible(self.METRIC_PENDING).text.strip()),
+            "completed": int(self.find_visible(self.METRIC_COMPLETED).text.strip()),
+            "overdue": int(self.find_visible(self.METRIC_OVERDUE).text.strip()),
+            "progress": self.find_visible(self.METRIC_PROGRESS).text.strip(),
+        }
+
+    def wait_for_summary_metrics(self, expected: dict) -> dict:
+        def _matches(_):
+            current = self.get_summary_metrics()
+            return all(current.get(key) == val for key, val in expected.items())
+
+        self.wait.until(_matches)
+        return self.get_summary_metrics()
+
     def get_task_info(self, title: str) -> dict:
         card = self._find_task_card(title)
         badges = card.find_elements(By.CSS_SELECTOR, ".badge")
         category_els = card.find_elements(By.CSS_SELECTOR, ".badge-category")
+        overdue_els = card.find_elements(By.CSS_SELECTOR, ".badge-overdue")
         desc_els = card.find_elements(By.CSS_SELECTOR, ".task-desc")
         date_els = card.find_elements(By.CSS_SELECTOR, ".task-date")
         return {
@@ -246,6 +273,7 @@ class TasksPage(BasePage):
             "priority": badges[0].text.strip() if len(badges) > 0 else "",
             "status": badges[1].text.strip() if len(badges) > 1 else "",
             "category": category_els[0].text.strip() if category_els else "",
+            "is_overdue": any(el.text.strip() == "Vencida" for el in overdue_els),
             "description": desc_els[0].text.strip() if desc_els else "",
             "due_date": date_els[0].text.strip() if date_els else "",
         }
