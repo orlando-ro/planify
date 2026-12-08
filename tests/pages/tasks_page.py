@@ -1,5 +1,6 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select
 
 from tests.pages.base_page import BasePage
 
@@ -12,9 +13,19 @@ class TasksPage(BasePage):
     CREATE_TITLE = (By.ID, "task-title")
     CREATE_DESCRIPTION = (By.ID, "task-description")
     CREATE_PRIORITY = (By.ID, "task-priority")
+    CREATE_CATEGORY = (By.ID, "task-category")
     CREATE_DUE_DATE = (By.ID, "task-due-date")
     CREATE_SUBMIT = (By.CSS_SELECTOR, "#create-task-form button[type='submit']")
     CREATE_FEEDBACK = (By.ID, "create-feedback")
+
+    # Categorias
+    CATEGORIES_SECTION = (By.ID, "categories-section")
+    CATEGORY_FORM = (By.ID, "category-form")
+    CATEGORY_NAME = (By.ID, "category-name")
+    CATEGORY_SUBMIT = (By.CSS_SELECTOR, "#category-form button[type='submit']")
+    CATEGORY_FEEDBACK = (By.ID, "category-feedback")
+    CATEGORY_LIST = (By.ID, "category-list")
+    CATEGORY_CHIPS = (By.CSS_SELECTOR, "#category-list .category-chip")
 
     # Lista y filtros
     TASK_COUNT = (By.ID, "task-count")
@@ -23,12 +34,14 @@ class TasksPage(BasePage):
     EMPTY_STATE = (By.CSS_SELECTOR, "#task-list .empty-state")
     FILTER_STATUS = (By.ID, "filter-status")
     FILTER_PRIORITY = (By.ID, "filter-priority")
+    FILTER_CATEGORY = (By.ID, "filter-category")
 
     # Modal de edicion
     EDIT_MODAL = (By.ID, "edit-modal")
     EDIT_TITLE = (By.ID, "edit-title")
     EDIT_DESCRIPTION = (By.ID, "edit-description")
     EDIT_PRIORITY = (By.ID, "edit-priority")
+    EDIT_CATEGORY = (By.ID, "edit-category")
     EDIT_STATUS = (By.ID, "edit-status")
     EDIT_DUE_DATE = (By.ID, "edit-due-date")
     EDIT_SUBMIT = (By.CSS_SELECTOR, "#edit-task-form button[type='submit']")
@@ -62,16 +75,86 @@ class TasksPage(BasePage):
         self.click(self.LOGOUT_LINK)
         self.wait.until(EC.url_contains("/login"))
 
+    def _select_by_visible_text(self, locator, text: str):
+        def _option_present(d):
+            el = d.find_element(*locator)
+            if not el.is_displayed():
+                return False
+            return any(opt.text.strip() == text for opt in Select(el).options)
+
+        self.wait.until(_option_present)
+        element = self.find_visible(locator)
+        Select(element).select_by_visible_text(text)
+        return element
+
+    def create_category(self, name: str):
+        self.type_text(self.CATEGORY_NAME, name)
+        self.click(self.CATEGORY_SUBMIT)
+
+    def get_category_names(self) -> list[str]:
+        return self.driver.execute_script(
+            """
+            return Array.from(document.querySelectorAll('#category-list .category-chip')).map(chip => {
+                const clone = chip.cloneNode(true);
+                clone.querySelectorAll('.btn-delete-category, button').forEach(btn => btn.remove());
+                return clone.textContent.trim();
+            });
+            """
+        )
+
+    def wait_for_category_visible(self, name: str):
+        self.wait.until(lambda _: name in self.get_category_names())
+
+    def delete_category(self, name: str):
+        chips = self.driver.find_elements(*self.CATEGORY_CHIPS)
+        for chip in chips:
+            chip_name = self.driver.execute_script(
+                """
+                const clone = arguments[0].cloneNode(true);
+                clone.querySelectorAll('.btn-delete-category, button').forEach(btn => btn.remove());
+                return clone.textContent.trim();
+                """,
+                chip,
+            )
+            if chip_name == name:
+                chip.find_element(By.CSS_SELECTOR, ".btn-delete-category").click()
+                return
+        raise AssertionError(f"No se encontro la categoria con nombre: {name!r}")
+
+    def wait_for_category_feedback(
+        self, expected_substring: str | None = None
+    ) -> str:
+        def _feedback_ready(d):
+            el = d.find_element(*self.CATEGORY_FEEDBACK)
+            classes = (el.get_attribute("class") or "").split()
+            if "hidden" in classes or not el.is_displayed():
+                return False
+            text = el.text.strip()
+            if not text:
+                return False
+            if expected_substring is not None:
+                return expected_substring in text
+            return True
+
+        self.wait.until(_feedback_ready)
+        return self.driver.find_element(*self.CATEGORY_FEEDBACK).text.strip()
+
     def create_task(
         self,
         title: str,
         description: str = "",
         priority: str = "Media",
         due_date: str = "",
+        category: str | None = None,
     ):
         self.type_text(self.CREATE_TITLE, title)
         self.type_text(self.CREATE_DESCRIPTION, description)
         self.select_by_value(self.CREATE_PRIORITY, priority)
+        if category is not None:
+            if category == "":
+                self.select_by_value(self.CREATE_CATEGORY, "")
+            else:
+                self._select_by_visible_text(self.CREATE_CATEGORY, category)
         if due_date:
             date_input = self.find_visible(self.CREATE_DUE_DATE)
             self.driver.execute_script(
@@ -107,9 +190,19 @@ class TasksPage(BasePage):
     def get_empty_state_text(self) -> str:
         return self.find_visible(self.EMPTY_STATE).text.strip()
 
-    def filter_by(self, status: str = "", priority: str = ""):
+    def filter_by(
+        self,
+        status: str = "",
+        priority: str = "",
+        category: str | None = None,
+    ):
         self.select_by_value(self.FILTER_STATUS, status)
         self.select_by_value(self.FILTER_PRIORITY, priority)
+        if category is not None:
+            if category == "":
+                self.select_by_value(self.FILTER_CATEGORY, "")
+            else:
+                self._select_by_visible_text(self.FILTER_CATEGORY, category)
         self.wait.until(
             lambda d: "Cargando tareas..." not in d.find_element(*self.TASK_LIST).text
         )
@@ -123,12 +216,14 @@ class TasksPage(BasePage):
     def get_task_info(self, title: str) -> dict:
         card = self._find_task_card(title)
         badges = card.find_elements(By.CSS_SELECTOR, ".badge")
+        category_els = card.find_elements(By.CSS_SELECTOR, ".badge-category")
         desc_els = card.find_elements(By.CSS_SELECTOR, ".task-desc")
         date_els = card.find_elements(By.CSS_SELECTOR, ".task-date")
         return {
             "title": card.find_element(By.TAG_NAME, "h3").text.strip(),
             "priority": badges[0].text.strip() if len(badges) > 0 else "",
             "status": badges[1].text.strip() if len(badges) > 1 else "",
+            "category": category_els[0].text.strip() if category_els else "",
             "description": desc_els[0].text.strip() if desc_els else "",
             "due_date": date_els[0].text.strip() if date_els else "",
         }
@@ -160,6 +255,7 @@ class TasksPage(BasePage):
         priority: str | None = None,
         status: str | None = None,
         due_date: str | None = None,
+        category: str | None = None,
     ):
         if title is not None:
             self.type_text(self.EDIT_TITLE, title)
@@ -167,6 +263,11 @@ class TasksPage(BasePage):
             self.type_text(self.EDIT_DESCRIPTION, description)
         if priority is not None:
             self.select_by_value(self.EDIT_PRIORITY, priority)
+        if category is not None:
+            if category == "":
+                self.select_by_value(self.EDIT_CATEGORY, "")
+            else:
+                self._select_by_visible_text(self.EDIT_CATEGORY, category)
         if status is not None:
             self.select_by_value(self.EDIT_STATUS, status)
         if due_date is not None:
