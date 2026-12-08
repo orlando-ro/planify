@@ -35,6 +35,19 @@ class TasksPage(BasePage):
     EDIT_CANCEL = (By.ID, "cancel-edit-btn")
     EDIT_FEEDBACK = (By.ID, "edit-feedback")
 
+    # Modal de perfil y cambio de contrasena
+    OPEN_PROFILE_BTN = (By.ID, "open-profile-btn")
+    PROFILE_MODAL = (By.ID, "profile-modal")
+    CLOSE_PROFILE_MODAL = (By.ID, "close-profile-modal")
+    CANCEL_PROFILE_BTN = (By.ID, "cancel-profile-btn")
+    PROFILE_USERNAME = (By.ID, "profile-username")
+    PROFILE_PASSWORD_FORM = (By.ID, "profile-password-form")
+    CURRENT_PASSWORD = (By.ID, "current-password")
+    NEW_PASSWORD = (By.ID, "new-password")
+    CONFIRM_PASSWORD = (By.ID, "confirm-password")
+    PROFILE_SUBMIT = (By.CSS_SELECTOR, "#profile-password-form button[type='submit']")
+    PROFILE_FEEDBACK = (By.ID, "profile-feedback")
+
     def is_loaded(self) -> bool:
         self.find_visible(self.CREATE_TITLE)
         self.wait.until(
@@ -189,3 +202,50 @@ class TasksPage(BasePage):
             alert.accept()
         else:
             alert.dismiss()
+
+    def open_profile_modal(self):
+        self.click(self.OPEN_PROFILE_BTN)
+        self.wait.until(
+            lambda d: "hidden"
+            not in (d.find_element(*self.PROFILE_MODAL).get_attribute("class") or "").split()
+        )
+        self.find_visible(self.PROFILE_MODAL)
+        self.find_visible(self.CURRENT_PASSWORD)
+
+    def get_profile_username(self) -> str:
+        def _username_ready(d):
+            el = d.find_element(*self.PROFILE_USERNAME)
+            return el.is_displayed() and bool(el.text.strip())
+
+        self.wait.until(_username_ready)
+        return self.driver.find_element(*self.PROFILE_USERNAME).text.strip()
+
+    def change_password(
+        self,
+        current_password: str,
+        new_password: str,
+        confirm_password: str,
+    ):
+        self.type_text(self.CURRENT_PASSWORD, current_password)
+        self.type_text(self.NEW_PASSWORD, new_password)
+        self.type_text(self.CONFIRM_PASSWORD, confirm_password)
+        self.click(self.PROFILE_SUBMIT)
+
+    def wait_for_profile_feedback(self, expected_substring: str | None = None) -> str:
+        def _feedback_ready(d):
+            el = d.find_element(*self.PROFILE_FEEDBACK)
+            if not el.is_displayed():
+                return False
+            text = el.text.strip()
+            if not text:
+                return False
+            if expected_substring is not None:
+                return expected_substring in text
+            return True
+
+        self.wait.until(_feedback_ready)
+        return self.driver.find_element(*self.PROFILE_FEEDBACK).text.strip()
+
+    def close_profile_modal(self):
+        self.click(self.CLOSE_PROFILE_MODAL)
+        self.wait.until(EC.invisibility_of_element_located(self.PROFILE_MODAL))
