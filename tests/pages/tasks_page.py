@@ -35,6 +35,8 @@ class TasksPage(BasePage):
     FILTER_STATUS = (By.ID, "filter-status")
     FILTER_PRIORITY = (By.ID, "filter-priority")
     FILTER_CATEGORY = (By.ID, "filter-category")
+    SEARCH_TASKS = (By.ID, "search-tasks")
+    SORT_TASKS = (By.ID, "sort-tasks")
 
     # Modal de edicion
     EDIT_MODAL = (By.ID, "edit-modal")
@@ -203,6 +205,26 @@ class TasksPage(BasePage):
                 self.select_by_value(self.FILTER_CATEGORY, "")
             else:
                 self._select_by_visible_text(self.FILTER_CATEGORY, category)
+        self.wait.until(
+            lambda d: "Cargando tareas..." not in d.find_element(*self.TASK_LIST).text
+        )
+
+    def search_tasks(self, query: str):
+        search_input = self.find_visible(self.SEARCH_TASKS)
+        search_input.clear()
+        if query:
+            search_input.send_keys(query)
+        else:
+            self.driver.execute_script(
+                "arguments[0].value = ''; arguments[0].dispatchEvent(new Event('input', { bubbles: true }));",
+                search_input,
+            )
+        self.wait.until(
+            lambda d: "Cargando tareas..." not in d.find_element(*self.TASK_LIST).text
+        )
+
+    def sort_by(self, sort_value: str):
+        self.select_by_value(self.SORT_TASKS, sort_value)
         self.wait.until(
             lambda d: "Cargando tareas..." not in d.find_element(*self.TASK_LIST).text
         )
