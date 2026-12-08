@@ -12,6 +12,7 @@
                     <h1>Planify</h1>
                     <div id="header-actions" class="header-actions">
                         <span class="user-badge">{{ username }}</span>
+                        <button type="button" id="open-profile-btn" class="btn btn-outline">Mi perfil</button>
                         <a href="{{ url_for('auth.logout') }}" class="btn btn-outline">Cerrar sesión</a>
                     </div>
                 </div>
@@ -127,6 +128,44 @@
                         <div class="modal-actions">
                             <button type="button" id="cancel-edit-btn" class="btn btn-outline">Cancelar</button>
                             <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 id="profile-modal-title">Mi Perfil</h2>
+                        <button type="button" id="close-profile-modal" class="btn-close" aria-label="Cerrar">&times;</button>
+                    </div>
+
+                    <div class="profile-summary">
+                        <span class="profile-label">Usuario:</span>
+                        <strong id="profile-username">{{ username }}</strong>
+                    </div>
+
+                    <div id="profile-feedback" class="feedback hidden"></div>
+
+                    <form id="profile-password-form" class="task-form" novalidate>
+                        <div class="form-group">
+                            <label for="current-password">Contraseña actual</label>
+                            <input type="password" id="current-password" name="current_password" autocomplete="current-password" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="new-password">Nueva contraseña</label>
+                            <input type="password" id="new-password" name="new_password" autocomplete="new-password" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm-password">Confirmar nueva contraseña</label>
+                            <input type="password" id="confirm-password" name="confirm_password" autocomplete="new-password" required>
+                        </div>
+
+                        <div class="modal-actions">
+                            <button type="button" id="cancel-profile-btn" class="btn btn-outline">Cancelar</button>
+                            <button type="submit" class="btn btn-primary">Guardar contraseña</button>
                         </div>
                     </form>
                 </div>

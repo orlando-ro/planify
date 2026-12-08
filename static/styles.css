@@ -416,3 +416,27 @@ body {
 .btn-danger-outline:hover {
     background-color: #fee2e2;
 }
+
+/* --- Feature: Profile & Password --- */
+.profile-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 1rem;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+}
+
+.profile-label {
+    color: var(--muted);
+}
+
+@media (max-width: 600px) {
+    .header-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
