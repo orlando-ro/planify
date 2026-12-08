@@ -12,27 +12,46 @@ def list_tasks():
 
     status_filter = request.args.get("status", "").strip()
     priority_filter = request.args.get("priority", "").strip()
+    category_filter = request.args.get("category_id", "").strip()
 
     query = """
-        SELECT id, title, description, priority, due_date, status
-        FROM tasks
-        WHERE user_id = ?
+        SELECT
+            t.id,
+            t.title,
+            t.description,
+            t.priority,
+            t.due_date,
+            t.status,
+            t.category_id,
+            c.name AS category_name
+        FROM tasks t
+        LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
+        WHERE t.user_id = ?
     """
     params = [session["user_id"]]
 
     if status_filter in ("Pendiente", "Completada"):
-        query += " AND status = ?"
+        query += " AND t.status = ?"
         params.append(status_filter)
 
     if priority_filter in ("Alta", "Media", "Baja"):
-        query += " AND priority = ?"
+        query += " AND t.priority = ?"
         params.append(priority_filter)
 
-    query += " ORDER BY id DESC"
+    if category_filter:
+        if category_filter.isdigit():
+            query += " AND t.category_id = ?"
+            params.append(int(category_filter))
+        else:
+            query += " AND 1 = 0"
+
+    query += " ORDER BY t.id DESC"
 
     conn = get_db_connection()
-    rows = conn.execute(query, params).fetchall()
-    conn.close()
+    try:
+        rows = conn.execute(query, params).fetchall()
+    finally:
+        conn.close()
 
     tasks = [dict(row) for row in rows]
     return jsonify(tasks), 200
